@@ -1,7 +1,8 @@
 # Drivermap Integration Guide
 
 Drivermap is a behavioral mechanisms knowledge base with 137 mechanisms across 7 domains.
-It exposes a FastMCP server (`mcp_server.py`) for use in Claude Code sessions.
+The data can be read directly from `db/mechanisms.sqlite`. An optional FastMCP server
+(`mcp_server.py`) exposes it to Claude Code sessions.
 
 **Primary use cases:**
 - Predicting which behavioral mechanisms are active for a given person in a given situation
@@ -24,12 +25,10 @@ underlying psychology.
 
 ## Quick Start
 
-The MCP server is registered as `"drivermap"` in `~/.claude/settings.json`. All tools are
-available in any Claude Code session without additional setup.
+The MCP server is optional. To register it for the current project:
 
 ```
-# Start the server manually if needed:
-python3 /path/to/drivermap/mcp_server.py
+claude mcp add drivermap -- /path/to/drivermap/.venv/bin/python /path/to/drivermap/mcp_server.py
 ```
 
 ---

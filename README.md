@@ -4,8 +4,13 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A structured knowledge base of 137 behavioral mechanisms, built so an LLM agent can
-query it mid-session rather than reconstruct psychological reasoning from scratch each time.
+A dataset of 137 behavioral mechanisms with a shared vocabulary of person dimensions and
+situation features, and a small deterministic scorer that ranks mechanisms for a given
+person in a given situation.
+
+Use it as data: read `db/mechanisms.sqlite` and `dimensions.json` directly, or call the
+scorer in `query.py`. An MCP server is included for agents that want to query it
+mid-session, and is optional.
 
 **[Interactive Explorer](https://justinstimatze.github.io/drivermap/)** — toggle dimensions, check situation features, see ranked mechanisms update live.
 
@@ -69,12 +74,20 @@ python evolution.py                                     # → assets/logan_evolu
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-python mcp_server.py
+python query.py --stats
 ```
 
 The DB (`db/mechanisms.sqlite`) is included in the repo — no build step needed.
-The server registers as `"drivermap"` in `~/.claude/settings.json`. See `INTEGRATION.md`
-for the full API reference and worked examples.
+
+### MCP server (optional)
+
+```bash
+claude mcp add drivermap -- "$PWD/.venv/bin/python" "$PWD/mcp_server.py"
+```
+
+This adds ten tool schemas to each session in the project where you register it, so add it
+only where you'll use it. See `INTEGRATION.md` for the full API reference and worked
+examples.
 
 ### Rebuilding the knowledge base
 
@@ -118,20 +131,26 @@ Example output for `--dim big_five_N:+ --feature stakes --feature social_visibil
 ## Benchmarks
 
 ```bash
-python benchmark.py --synthetic      # paradigm recall: R@3=100%, R@5=100% (random baseline ~2.3%)
+python benchmark.py --synthetic      # paradigm recall: R@3=100%, R@5=100% (random R@3 ~2.2%)
 python benchmark.py --social-chem    # rationalization coherence vs SC101 ROTs
 python benchmark.py --atomic         # ATOMIC 2020 output chain alignment
 python benchmark.py --all            # everything except LLM-cost modes
 ```
 
 `--synthetic` measures retrieval quality: for each mechanism's canonical profile+situation,
-does it rank in the top results? Random baseline is ~2.2% R@3 (3/137). It validates the
-scoring and extraction pipeline, not the underlying psychological claims, which come from the
-source literature (see [REFERENCES.md](REFERENCES.md)).
+does it rank in the top results? Random baseline is ~2.2% R@3 (3/137). The test is circular:
+each profile and situation is built from the mechanism's own database entries, so a perfect
+score shows that lookup works and nothing more. It says nothing about the underlying
+psychological claims, which come from the source literature (see
+[REFERENCES.md](REFERENCES.md)).
 
 `--social-chem` and `--atomic` are exploratory — they compare outputs against external
 datasets (Social Chemistry 101, ATOMIC 2020) as a rough alignment check, not formal
 validation.
+
+No test here shows that a model given drivermap's output writes or predicts better than the
+same model given a plain prompt. One small comparison in a downstream game, five dialogue
+scenes with and without it before a later scoring fix, came out mixed.
 
 ## Design notes
 
