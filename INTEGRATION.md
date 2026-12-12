@@ -140,13 +140,9 @@ but not sufficient — situation enables/triggers what the person is disposed to
 
 ```python
 predict_mechanisms(
-    profile={
-        "big_five_N": "+",
-        "attachment_anxious": "+",
-        "need_for_closure": "+"
-    },
+    profile={"big_five_N": "+", "attachment_anxious": "+", "need_for_closure": "+"},
     situation=["social_visibility", "stakes", "ambiguity"],
-    top_n=10   # default 10, max ~30
+    top_n=10,  # default 10, max ~30
 )
 ```
 
@@ -172,7 +168,7 @@ with each answer, until `ready_to_predict` is `true`.
 get_profile_questions(
     known_dimensions={},
     situation=["stakes", "social_visibility"],
-    framing="third_person"  # or "first_person"
+    framing="third_person",  # or "first_person"
 )
 
 # Returns: {
@@ -185,7 +181,7 @@ get_profile_questions(
 get_profile_questions(
     known_dimensions={"big_five_N": "+", "bas_sensitivity": "+"},
     situation=["stakes"],
-    framing="third_person"
+    framing="third_person",
 )
 ```
 
@@ -209,7 +205,7 @@ verbalize_motivation(
     action_description="refused to acknowledge the participant's point in front of others",
     profile={"dark_triad_narcissism": "+", "social_dominance_orientation": "+"},
     situation=["social_visibility", "power_differential"],
-    framing="dialogue",   # "first_person" | "third_person" | "dialogue"
+    framing="dialogue",  # "first_person" | "third_person" | "dialogue"
     # rationalization_template_id="belief_perseverance"  # optional override
 )
 ```
@@ -229,14 +225,14 @@ Auto-selection can be unreliable for short action descriptions. When you know wh
 rationalization pattern applies, specify it directly:
 
 ```python
-rationalization_template_id="belief_perseverance"  # ignores my evidence
-rationalization_template_id="moral_licensing"       # I earned this
-rationalization_template_id="fundamental_attribution_error"  # they're just that way
-rationalization_template_id="self_serving_bias"     # success=me, failure=circumstances
-rationalization_template_id="identity_protective_cognition"  # threatens my worldview
-rationalization_template_id="moral_dumbfounding"    # I know it's wrong but...
-rationalization_template_id="sacred_values"         # some things aren't negotiable
-rationalization_template_id="motivated_reasoning"   # working backward from conclusion
+rationalization_template_id = "belief_perseverance"  # ignores my evidence
+rationalization_template_id = "moral_licensing"  # I earned this
+rationalization_template_id = "fundamental_attribution_error"  # they're just that way
+rationalization_template_id = "self_serving_bias"  # success=me, failure=circumstances
+rationalization_template_id = "identity_protective_cognition"  # threatens my worldview
+rationalization_template_id = "moral_dumbfounding"  # I know it's wrong but...
+rationalization_template_id = "sacred_values"  # some things aren't negotiable
+rationalization_template_id = "motivated_reasoning"  # working backward from conclusion
 ```
 
 Full list of templates: `search_mechanisms(query="", domain="posthoc_rationalization")`.
@@ -251,8 +247,8 @@ revealing your analysis — asking people to elaborate first surfaces more signa
 ```python
 analyze_description_bias(
     description="I didn't want to embarrass him in front of everyone, so I waited "
-                "until after the meeting to give feedback. It was the kind thing to do.",
-    profile={"dark_triad_narcissism": "+"}  # optional context
+    "until after the meeting to give feedback. It was the kind thing to do.",
+    profile={"dark_triad_narcissism": "+"},  # optional context
 )
 ```
 
@@ -269,7 +265,7 @@ Persist participant profiles across sessions.
 save_profile(
     name="participant_42",
     profile={"big_five_N": "+", "attachment_anxious": "+"},
-    notes="Completed intake 2025-03-01. High threat sensitivity."
+    notes="Completed intake 2025-03-01. High threat sensitivity.",
 )
 
 profile = load_profile("participant_42")
@@ -308,7 +304,7 @@ while True:
     result = get_profile_questions(
         known_dimensions=profile,
         situation=["stakes", "social_visibility", "novelty"],
-        framing="third_person"
+        framing="third_person",
     )
     # ... present questions, collect answers, update profile ...
     if result["ready_to_predict"]:
@@ -318,9 +314,7 @@ save_profile("session_7", profile)
 
 # 2. PREDICT — rank active mechanisms for this person + situation
 mechanisms = predict_mechanisms(
-    profile=profile,
-    situation=["social_visibility", "stakes", "ambiguity"],
-    top_n=15
+    profile=profile, situation=["social_visibility", "stakes", "ambiguity"], top_n=15
 )
 # mechanisms[0]["id"], mechanisms[0]["plain_language_outputs"], etc.
 
@@ -329,15 +323,12 @@ dialog_lines = verbalize_motivation(
     hidden_mechanism_id="ingroup_favoritism",
     action_description="confided a personal failure to make the other person feel less alone",
     framing="first_person",
-    rationalization_template_id="self_serving_bias"
+    rationalization_template_id="self_serving_bias",
 )
 # → pass dialog_lines["verbalization_prompt"] to Claude to generate the actual text
 
 # 4. BIAS CHECK — did the person's own account distort what happened?
-bias_check = analyze_description_bias(
-    description=debrief_text,
-    profile=profile
-)
+bias_check = analyze_description_bias(description=debrief_text, profile=profile)
 # → detected mechanisms reveal which rationalizations are active
 ```
 

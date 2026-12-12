@@ -23,7 +23,7 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
-from mcp.server.fastmcp import FastMCP
+from fastmcp import FastMCP
 
 ROOT = Path(__file__).parent
 DB_PATH = ROOT / "db" / "mechanisms.sqlite"

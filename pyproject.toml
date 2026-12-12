@@ -18,6 +18,9 @@ dev = [
     "pip-audit>=2.7",
 ]
 
+[tool.setuptools]
+py-modules = []
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-v --cov --cov-report=term-missing"
