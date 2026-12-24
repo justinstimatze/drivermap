@@ -35,14 +35,57 @@ SCHEMA_DIR = ROOT / "schema"
 # ─── Claude CLI invocation ────────────────────────────────────────────────────
 
 
+_JSON_TYPES = {
+    "object": lambda v: isinstance(v, dict),
+    "array": lambda v: isinstance(v, list),
+    "string": lambda v: isinstance(v, str),
+    "number": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool),
+    "boolean": lambda v: isinstance(v, bool),
+}
+
+
+def schema_mismatch(value, schema: dict, path: str = "reply") -> str | None:
+    """Where value departs from schema's types and required fields, or None."""
+    expected = schema.get("type")
+    if expected and not _JSON_TYPES[expected](value):
+        return f"{path} is not of type {expected}"
+    if isinstance(value, dict):
+        for key in schema.get("required", []):
+            if key not in value:
+                return f"{path}.{key} is missing"
+        for key, sub in schema.get("properties", {}).items():
+            if key in value and (bad := schema_mismatch(value[key], sub, f"{path}.{key}")):
+                return bad
+    if isinstance(value, list) and "items" in schema:
+        for i, item in enumerate(value):
+            if bad := schema_mismatch(item, schema["items"], f"{path}[{i}]"):
+                return bad
+    return None
+
+
 def call_claude(
     prompt: str, json_schema: dict = None, model: str = "sonnet", timeout: int = 120
 ) -> dict:
     """
     Call claude CLI in --print mode and return parsed JSON result.
 
+    With json_schema, "ok" means "parsed" matches it. Sonnet 5.6 no longer guarantees
+    that, and the same request can succeed the next time, so a mismatch is sent once more.
+
     Returns {"ok": bool, "text": str, "parsed": dict|None, "error": str|None}
     """
+    result = _call_once(prompt, json_schema, model, timeout)
+    if not json_schema or not result["ok"]:
+        return result
+    if schema_mismatch(result["parsed"], json_schema):
+        result = _call_once(prompt, json_schema, model, timeout)
+        if result["ok"] and (bad := schema_mismatch(result["parsed"], json_schema)):
+            error = f"output does not match the schema after 2 tries: {bad}"
+            return {**result, "ok": False, "parsed": None, "error": error}
+    return result
+
+
+def _call_once(prompt: str, json_schema: dict | None, model: str, timeout: int) -> dict:
     cmd = [
         "claude",
         "--print",
