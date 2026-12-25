@@ -54,4 +54,11 @@ jobs:
         # B607: partial executable path (claude is on PATH by design)
         # B608: SQL injection — f-strings only build IN (?,?,...) placeholders; values are parameterized
       - name: pip-audit — dependency vulnerability scan
-        run: pip-audit --requirement <(pip freeze) --ignore-vuln PYSEC-2022-42969
+        # GHSA-rr9w-vmjp-9cg9: a crash in Pillow's ImageMath division, with no
+        # fixed release yet. Pillow is here only through matplotlib, and neither
+        # matplotlib nor drivermap uses ImageMath. pip installs the newest Pillow
+        # on every run, so the fix arrives by itself; drop the exemption then.
+        run: >-
+          pip-audit --requirement <(pip freeze)
+          --ignore-vuln PYSEC-2022-42969
+          --ignore-vuln GHSA-rr9w-vmjp-9cg9
